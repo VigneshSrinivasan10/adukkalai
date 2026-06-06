@@ -64,6 +64,7 @@
   const USDA_URL = "https://api.nal.usda.gov/fdc/v1/foods/search";
   let usdaTimer = null;
   let usdaCache = [];        // last API results as [{name, cat, kcal, p, c, f}]
+  let usdaStatus = "idle";   // "idle" | "loading" | "done" | "error"
   let lastUsdaQuery = "";
 
   function parseUsdaFood(food) {
@@ -71,7 +72,6 @@
       const n = (food.foodNutrients || []).find((n) => n.nutrientId === id);
       return n ? Math.round(n.value * 10) / 10 : 0;
     };
-    // title-case the description (USDA often uses ALL CAPS)
     const raw = food.description || "";
     const name = raw.length > 3 && raw === raw.toUpperCase()
       ? raw.charAt(0) + raw.slice(1).toLowerCase()
@@ -79,22 +79,22 @@
     return {
       name,
       cat: food.foodCategory || food.brandName || "USDA",
-      kcal: get(1008),  // Energy
-      p: get(1003),     // Protein
-      c: get(1005),     // Carbohydrate
-      f: get(1004),     // Total fat
+      kcal: get(1008),
+      p: get(1003),
+      c: get(1005),
+      f: get(1004),
     };
   }
 
   async function searchUsda(q) {
     try {
-      const url = `${USDA_URL}?query=${encodeURIComponent(q)}&pageSize=15&api_key=${USDA_KEY}`;
+      const url = `${USDA_URL}?query=${encodeURIComponent(q)}&pageSize=15&dataType=Foundation,SR%20Legacy&api_key=${USDA_KEY}`;
       const res = await fetch(url);
-      if (!res.ok) return [];
+      if (!res.ok) return null; // null = error (distinct from [] = no results)
       const data = await res.json();
       return (data.foods || []).map(parseUsdaFood).filter((f) => f.kcal > 0 || f.p > 0 || f.c > 0);
     } catch (e) {
-      return []; // offline or rate-limited — silently degrade
+      return null;
     }
   }
 
@@ -104,9 +104,9 @@
     return [...custom, ...BUILTIN];
   }
 
-  function renderResults(q, apiResults) {
+  function renderResults(q) {
     const box = $("results");
-    q = q.trim().toLowerCase();
+    q = (q || "").trim().toLowerCase();
     if (!q) { box.classList.remove("open"); box.innerHTML = ""; return; }
     const localHits = library()
       .filter((i) => i.name.toLowerCase().includes(q) || i.cat.toLowerCase().includes(q))
@@ -114,7 +114,7 @@
 
     // de-dupe API results against local hits
     const localNames = new Set(localHits.map((i) => i.name.toLowerCase()));
-    const apiHits = (apiResults || usdaCache)
+    const apiHits = usdaCache
       .filter((i) => !localNames.has(i.name.toLowerCase()))
       .slice(0, 15);
 
@@ -135,34 +135,45 @@
             <div class="res-kcal">${i.kcal} kcal/100g</div></div>`
         )
         .join("");
-    } else if (!localHits.length && !apiResults) {
+    } else if (usdaStatus === "loading") {
       html += `<div class="res-divider res-searching">Searching USDA…</div>`;
+    } else if (usdaStatus === "error") {
+      html += `<div class="res-divider res-searching">USDA unavailable — use + below to add manually</div>`;
     }
 
     html += `<div class="res-item res-add" data-add="1">
-        <div class="res-name res-add-custom">＋ Add "${q}" as a custom ingredient</div>
+        <div class="res-name res-add-custom">+ Add "${q}" as a custom ingredient</div>
         <div class="res-cat">set your own values</div></div>`;
     box.innerHTML = html;
     box.classList.add("open");
   }
 
   function handleSearch(q) {
-    const raw = q;
-    q = q.trim();
-    renderResults(raw);
+    q = (q || "").trim();
+    const currentQ = q.toLowerCase();
+    renderResults(q);
     // debounce USDA API call
     clearTimeout(usdaTimer);
-    if (q.length < 2) { usdaCache = []; lastUsdaQuery = ""; return; }
+    if (q.length < 2) { usdaCache = []; usdaStatus = "idle"; lastUsdaQuery = ""; return; }
+    usdaStatus = "loading";
+    renderResults(q);
     usdaTimer = setTimeout(async () => {
-      if (q === lastUsdaQuery) return;
-      lastUsdaQuery = q;
+      if (currentQ === lastUsdaQuery) return;
+      lastUsdaQuery = currentQ;
       const results = await searchUsda(q);
-      usdaCache = results;
-      // only update if the search box still has the same query
-      if ($("search").value.trim().toLowerCase() === q.toLowerCase()) {
-        renderResults(raw, results);
+      if (results === null) {
+        usdaStatus = "error";
+        usdaCache = [];
+      } else {
+        usdaStatus = "done";
+        usdaCache = results;
       }
-    }, 350);
+      // re-render with whatever is currently in the search box
+      const now = $("search").value.trim().toLowerCase();
+      if (now === currentQ) {
+        renderResults($("search").value);
+      }
+    }, 400);
   }
 
   function addToDish(name) {
