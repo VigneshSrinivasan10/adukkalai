@@ -97,7 +97,15 @@ header { padding: 30px 0 12px; text-align: center; }
 .sec-sub { color: var(--ink-soft); font-size: 13.5px; margin: 0 0 14px; }
 
 /* ---------- Search + dropdown ---------- */
-.search-row { position: relative; }
+.search-row { position: relative; display: flex; gap: 8px; align-items: stretch; }
+.search-row input { flex: 1; min-width: 0; }
+.scan-btn {
+  display: flex; align-items: center; justify-content: center;
+  padding: 0 13px; border-radius: 12px; background: var(--surface-2);
+  border: 1px solid var(--line); color: var(--ink); cursor: pointer;
+  flex-shrink: 0;
+}
+.scan-btn:active { background: var(--bg-2); }
 input, select {
   font-family: var(--sans); font-size: 15px; color: var(--ink);
   background: var(--surface-2);
@@ -112,7 +120,7 @@ input:focus, select:focus { outline: none; border-color: var(--gold); box-shadow
 .results {
   position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 6px);
   background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
-  box-shadow: var(--shadow); max-height: 280px; overflow-y: auto; display: none;
+  box-shadow: var(--shadow); max-height: 360px; overflow-y: auto; display: none;
 }
 .results.open { display: block; }
 .res-item {
@@ -125,6 +133,13 @@ input:focus, select:focus { outline: none; border-color: var(--gold); box-shadow
 .res-cat { font-size: 11px; color: var(--ink-soft); }
 .res-kcal { font-size: 12.5px; color: var(--gold-d); font-weight: 700; white-space: nowrap; }
 .res-add-custom { color: var(--leaf); font-weight: 700; }
+.res-divider {
+  padding: 6px 13px; font-size: 11px; font-weight: 700; color: var(--ink-soft);
+  background: var(--bg-2); text-transform: uppercase; letter-spacing: 0.5px;
+  border-bottom: 1px solid var(--line);
+}
+.res-searching { font-style: italic; font-weight: 400; text-transform: none; }
+.res-usda .res-cat { color: var(--leaf); }
 
 /* ---------- Ingredient rows ---------- */
 .items { margin: 14px 0 0; }
@@ -202,6 +217,10 @@ input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius
 
 /* ---------- Buttons ---------- */
 .btn-row { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+.meal-name-row { align-items: stretch; }
+.meal-name-wrap { position: relative; flex: 2; min-width: 160px; }
+.meal-name-wrap input { width: 100%; box-sizing: border-box; }
+.rec-results { left: 0; right: 0; bottom: calc(100% + 6px); top: auto; }
 button.btn {
   font-family: var(--sans); font-weight: 700; font-size: 14px; cursor: pointer;
   border-radius: 11px; padding: 12px 16px; border: 1px solid var(--ink);
@@ -224,15 +243,24 @@ button.btn:disabled { opacity: .4; cursor: not-allowed; }
 .log-item .lt { font-size: 11.5px; color: var(--ink-soft); }
 .log-item .lk { font-weight: 700; color: var(--tamarind); }
 
-.recipe-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
-.recipe-pill {
-  display: inline-flex; align-items: center; gap: 8px; background: var(--surface-2);
-  border: 1px solid var(--line); border-radius: 999px; padding: 6px 8px 6px 14px; font-size: 13px;
+.recipe-list { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.recipe-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px;
+  padding: 10px 12px;
 }
-.recipe-pill button { border: 0; background: none; cursor: pointer; font-size: 13px; padding: 2px 5px; border-radius: 6px; }
-.recipe-pill .load { color: var(--leaf); font-weight: 700; }
-.recipe-pill .rm { color: #c0aa82; }
-.recipe-pill .rm:hover { color: var(--chili); }
+.recipe-info { flex: 1; min-width: 0; }
+.recipe-name { font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recipe-kcal { font-size: 12px; color: var(--ink-soft); margin-top: 1px; }
+.recipe-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.btn.small { font-size: 12.5px; padding: 6px 12px; }
+.recipe-card .del { border: 0; background: none; cursor: pointer; font-size: 16px; padding: 2px 4px; color: #c0aa82; border-radius: 6px; }
+.recipe-card .del:hover { color: var(--chili); }
+
+/* eat-from-recipe modal */
+.eat-recipe-name { font-family: var(--serif); font-size: 18px; font-weight: 600; }
+.eat-recipe-total { font-size: 13px; color: var(--ink-soft); margin-top: 2px; }
+.eat-preview { font-size: 15px; margin-top: 4px; }
 
 /* ---------- Toast ---------- */
 .toast {
@@ -260,6 +288,22 @@ footer a { color: var(--tamarind); }
 .modal .field { margin-bottom: 11px; }
 .modal label { display: block; font-size: 12.5px; color: var(--ink-soft); margin-bottom: 4px; }
 .grid4 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* scanner modal */
+.scan-modal { max-width: 420px; }
+.scan-modal #scanReader { border-radius: 10px; overflow: hidden; background: #000; }
+.scan-modal #scanReader video { width: 100%; border-radius: 10px; }
+.scan-status { font-size: 13px; color: var(--ink-soft); margin-top: 8px; text-align: center; min-height: 20px; }
+.scan-result {
+  background: var(--surface-2); border-radius: 12px; padding: 14px; margin-top: 8px;
+  border: 1px solid var(--line);
+}
+.scan-product-name { font-family: var(--serif); font-size: 17px; font-weight: 600; }
+.scan-product-brand { font-size: 12.5px; color: var(--ink-soft); margin-top: 2px; }
+.scan-macros {
+  display: flex; gap: 12px; margin-top: 8px; font-size: 13px; flex-wrap: wrap;
+}
+.scan-macros b { color: var(--gold-d); }
 
 @media (max-width: 460px) {
   .item { grid-template-columns: 1fr 80px 58px 26px; }

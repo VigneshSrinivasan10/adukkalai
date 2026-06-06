@@ -1,5 +1,5 @@
 /* Adukkalai service worker — offline-first app shell */
-const VERSION = "adukkalai-v1";
+const VERSION = "adukkalai-v2";
 const SHELL = VERSION + "-shell";
 const RUNTIME = VERSION + "-runtime";
 

@@ -38,6 +38,9 @@
       <div class="search-row">
         <input id="search" type="text" placeholder="Search toor dal, couscous, tamarind, onion…"
                autocomplete="off" spellcheck="false" />
+        <button id="scanBtn" class="btn scan-btn" title="Scan barcode">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="7" y1="8" x2="10" y2="8"/><line x1="14" y1="8" x2="17" y2="8"/><line x1="7" y1="16" x2="10" y2="16"/><line x1="14" y1="16" x2="17" y2="16"/></svg>
+        </button>
         <div id="results" class="results"></div>
       </div>
 
@@ -115,8 +118,11 @@
         <div class="e-macros" id="eatenMacros"><b>0 g</b> P · <b>0 g</b> C · <b>0 g</b> F</div>
       </div>
 
-      <div class="btn-row">
-        <input id="mealName" type="text" placeholder="Meal name (e.g. Sambar + rice)" style="flex:2; min-width:160px" />
+      <div class="btn-row meal-name-row">
+        <div class="meal-name-wrap">
+          <input id="mealName" type="text" placeholder="Meal name or search saved recipe…" autocomplete="off" />
+          <div id="recResults" class="results rec-results"></div>
+        </div>
         <button class="btn" id="logMeal" disabled>Log this meal</button>
       </div>
     </section>
@@ -131,7 +137,7 @@
       <div id="log"></div>
 
       <div id="recipesWrap" style="margin-top:18px; display:none">
-        <p class="sec-sub" style="margin-bottom:6px"><b>Saved recipes</b> — tap to load into the dish builder</p>
+        <p class="sec-sub" style="margin-bottom:6px"><b>Saved recipes</b> — tap Eat to log a portion, Edit to change ingredients</p>
         <div class="recipe-list" id="recipes"></div>
       </div>
     </section>
@@ -172,8 +178,63 @@
     </div>
   </div>
 
+  <!-- Quick-eat from recipe modal -->
+  <div class="modal-bg" id="eatModalBg">
+    <div class="modal">
+      <h3>Eat from recipe</h3>
+      <div class="eat-recipe-name" id="eatName"></div>
+      <div class="eat-recipe-total" id="eatTotal"></div>
+
+      <div class="chips" id="eatChips" style="margin-top:14px">
+        <span class="chip" data-f="0.1667">&#x2159;</span>
+        <span class="chip" data-f="0.2">&#x2155;</span>
+        <span class="chip" data-f="0.25">&frac14;</span>
+        <span class="chip" data-f="0.3333">&#x2153;</span>
+        <span class="chip" data-f="0.5">&frac12;</span>
+        <span class="chip" data-f="1">All</span>
+      </div>
+      <div class="slider-row">
+        <input type="range" id="eatSlider" min="0" max="100" step="1" value="25" />
+        <output id="eatShareOut">25%</output>
+      </div>
+
+      <div class="eaten" style="margin:14px 0 0">
+        <div class="label">You ate</div>
+        <div class="eat-preview" id="eatPreview"></div>
+      </div>
+
+      <div class="btn-row" style="margin-top:14px">
+        <button class="btn ghost" id="eatCancel">Cancel</button>
+        <button class="btn" id="eatLog" disabled>Log this meal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Barcode scanner modal -->
+  <div class="modal-bg" id="scanModalBg">
+    <div class="modal scan-modal">
+      <h3>Scan a barcode</h3>
+      <p class="sec-sub" style="margin-bottom:10px">Point your camera at the barcode on the packet.</p>
+      <div id="scanReader"></div>
+      <div id="scanStatus" class="scan-status"></div>
+      <div id="scanResult" class="scan-result" style="display:none">
+        <div class="scan-product-name" id="scanProductName"></div>
+        <div class="scan-product-brand" id="scanProductBrand"></div>
+        <div class="scan-macros" id="scanMacros"></div>
+        <div class="btn-row" style="margin-top:10px">
+          <button class="btn ghost" id="scanAgain">Scan another</button>
+          <button class="btn" id="scanAddDish">Add to dish</button>
+        </div>
+      </div>
+      <div class="btn-row" style="margin-top:10px">
+        <button class="btn ghost" id="scanClose">Close</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="./vendor/pouchdb.min.js"></script>
   <script src="./app.js"></script>
 </body>
