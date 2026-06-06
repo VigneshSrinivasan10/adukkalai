@@ -1,0 +1,17 @@
+{
+  "name": "Adukkalai — Kitchen Calorie Ledger",
+  "short_name": "Adukkalai",
+  "description": "Log what you cook by weight, set the share you eat, get your calories. Local-only.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4ead7",
+  "theme_color": "#2b2118",
+  "categories": ["health", "food", "lifestyle"],
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

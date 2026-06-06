@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Adukkalai — kitchen calorie ledger</title>
+  <meta name="description" content="Log what you cook by weight, set the share you eat, get your calories." />
+
+  <!-- PWA -->
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="theme-color" content="#2b2118" />
+  <link rel="icon" href="./icons/favicon-64.png" sizes="64x64" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Adukkalai" />
+
+  <!-- Fonts (cached by the service worker after first online load; falls back to system fonts offline) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Hanken+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1 class="brand">Adukkaḷai<span class="dot">.</span></h1>
+      <p class="tagline">what you cook &nbsp;·&nbsp; what you eat</p>
+      <div class="rule"></div>
+    </header>
+
+    <!-- 1. BUILD THE DISH -->
+    <section class="card">
+      <h2 class="sec-title"><span class="sec-num">01</span> Build the dish</h2>
+      <p class="sec-sub">Add everything that goes in the pot, in grams (raw / dry as packaged).</p>
+
+      <div class="search-row">
+        <input id="search" type="text" placeholder="Search toor dal, couscous, tamarind, onion…"
+               autocomplete="off" spellcheck="false" />
+        <div id="results" class="results"></div>
+      </div>
+
+      <div id="items" class="items"></div>
+
+      <div class="totals">
+        <div>
+          <div class="big" id="dishKcal">0 <span>kcal in the pot</span></div>
+          <div class="sec-sub" id="dishWeight" style="margin:4px 0 0">0 g total</div>
+        </div>
+        <div class="macros" id="dishMacros">
+          <div><b>0 g</b> protein</div>
+          <div><b>0 g</b> carbs</div>
+          <div><b>0 g</b> fat</div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn ghost" id="saveRecipe">Save as recipe</button>
+        <button class="btn ghost" id="clearDish">Clear</button>
+      </div>
+    </section>
+
+    <!-- 2. YOUR PORTION -->
+    <section class="card">
+      <h2 class="sec-title"><span class="sec-num">02</span> Your portion</h2>
+      <p class="sec-sub">How much of the whole dish did you eat for this meal?</p>
+
+      <div class="mode-tabs">
+        <div class="tab active" data-mode="share">By share</div>
+        <div class="tab" data-mode="servings">By servings</div>
+        <div class="tab" data-mode="weight">By weight</div>
+      </div>
+
+      <!-- share -->
+      <div id="mode-share" class="mode">
+        <div class="chips" id="fracChips">
+          <span class="chip" data-f="0.1667">⅙</span>
+          <span class="chip" data-f="0.2">⅕</span>
+          <span class="chip" data-f="0.25">¼</span>
+          <span class="chip" data-f="0.3333">⅓</span>
+          <span class="chip" data-f="0.5">½</span>
+          <span class="chip" data-f="1">All</span>
+        </div>
+        <div class="slider-row">
+          <input type="range" id="shareSlider" min="0" max="100" step="1" value="25" />
+          <output id="shareOut">25%</output>
+        </div>
+      </div>
+
+      <!-- servings -->
+      <div id="mode-servings" class="mode" style="display:none">
+        <div class="servings-row">
+          <label>Dish makes</label>
+          <input type="number" id="servTotal" min="1" step="0.5" value="4" />
+          <label>servings · I ate</label>
+          <input type="number" id="servAte" min="0" step="0.5" value="1" />
+        </div>
+      </div>
+
+      <!-- weight -->
+      <div id="mode-weight" class="mode" style="display:none">
+        <div class="weight-row">
+          <label>My plate</label>
+          <input type="number" id="wPortion" min="0" step="1" placeholder="g" />
+          <label>of cooked total</label>
+          <input type="number" id="wTotal" min="0" step="1" placeholder="g" />
+        </div>
+        <p class="hint">Weigh both after cooking. Water added in cooking has no calories, so the share of weight equals the share of calories.</p>
+      </div>
+
+      <div class="eaten">
+        <div class="label">You ate</div>
+        <div class="kcal" id="eatenKcal">0<span> kcal</span></div>
+        <div class="e-macros" id="eatenMacros"><b>0 g</b> P · <b>0 g</b> C · <b>0 g</b> F</div>
+      </div>
+
+      <div class="btn-row">
+        <input id="mealName" type="text" placeholder="Meal name (e.g. Sambar + rice)" style="flex:2; min-width:160px" />
+        <button class="btn" id="logMeal" disabled>Log this meal</button>
+      </div>
+    </section>
+
+    <!-- 3. TODAY -->
+    <section class="card">
+      <div class="log-head">
+        <h2 class="sec-title"><span class="sec-num">03</span> Today</h2>
+        <div class="day-total" id="dayTotal">0 kcal</div>
+      </div>
+      <p class="sec-sub" id="todayDate"></p>
+      <div id="log"></div>
+
+      <div id="recipesWrap" style="margin-top:18px; display:none">
+        <p class="sec-sub" style="margin-bottom:6px"><b>Saved recipes</b> — tap to load into the dish builder</p>
+        <div class="recipe-list" id="recipes"></div>
+      </div>
+    </section>
+
+    <footer>
+      Local-only · your data never leaves this device ·
+      values approximate (USDA / IFCT). Built by Viggie.
+    </footer>
+  </div>
+
+  <!-- Custom ingredient modal -->
+  <div class="modal-bg" id="modalBg">
+    <div class="modal">
+      <h3 id="modalTitle">Add a custom ingredient</h3>
+      <div class="field">
+        <label>Name</label>
+        <input id="cName" type="text" placeholder="e.g. Homemade podi" />
+      </div>
+      <div class="field">
+        <label>Calories per 100 g</label>
+        <input id="cKcal" type="number" min="0" step="1" placeholder="kcal / 100 g" />
+      </div>
+      <div class="grid4">
+        <div class="field"><label>Protein /100g</label><input id="cP" type="number" min="0" step="0.1" placeholder="g" /></div>
+        <div class="field"><label>Carbs /100g</label><input id="cC" type="number" min="0" step="0.1" placeholder="g" /></div>
+      </div>
+      <div class="grid4">
+        <div class="field"><label>Fat /100g</label><input id="cF" type="number" min="0" step="0.1" placeholder="g" /></div>
+        <div class="field">
+          <label>Save to library?</label>
+          <select id="cSave"><option value="yes">Yes, reuse later</option><option value="no">Just this once</option></select>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn ghost" id="cCancel">Cancel</button>
+        <button class="btn" id="cAdd">Add to dish</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="./vendor/pouchdb.min.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
